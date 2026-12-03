@@ -360,7 +360,6 @@
 .thread-main-panel {
   position: relative;
   transition: transform 220ms ease, opacity 220ms ease;
-  will-change: transform, opacity;
 }
 
 .thread-main-panel.thread-covered {

@@ -17,7 +17,11 @@
 use std::sync::Arc;
 
 use tauri::Manager;
+#[cfg(desktop)]
+use tauri::WindowEvent;
 
+#[cfg(desktop)]
+mod background;
 mod commands;
 mod webview_media;
 
@@ -56,6 +60,12 @@ pub fn run() {
 
             let handle = app.handle().clone();
             let paths = commands::resolve_paths(&handle)?;
+            #[cfg(desktop)]
+            let background_mode = background::BackgroundModeState::load(
+                paths.data_file("background-mode.json"),
+                &handle,
+            )
+            .map_err(std::io::Error::other)?;
             assets::initialize_media_cache_dir(paths.cache_dir());
             if let Ok(limit) = std::fs::read_to_string(paths.data_file("media-cache-limit-bytes")) {
                 if let Ok(bytes) = limit.trim().parse::<u64>() {
@@ -143,6 +153,8 @@ pub fn run() {
             });
 
             app.manage(paths);
+            #[cfg(desktop)]
+            app.manage(background_mode);
             app.manage(app_db);
             app.manage(auth_state);
             app.manage(event_sink);
@@ -166,6 +178,21 @@ pub fn run() {
         .plugin(webview_media::allow_asset_on_http())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
+        .on_window_event(|window, event| {
+            #[cfg(desktop)]
+            {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    if let Some(background) = window.try_state::<background::BackgroundModeState>() {
+                        if background.enabled() {
+                            api.prevent_close();
+                            let _ = window.hide();
+                        }
+                    }
+                }
+            }
+            #[cfg(not(desktop))]
+            let _ = (window, event);
+        })
         .invoke_handler(tauri::generate_handler![
             commands::auth::matrix_start_oauth,
             commands::auth::matrix_complete_oauth,
@@ -223,6 +250,11 @@ pub fn run() {
             commands::verification::matrix_confirm_sas_verification,
             commands::theme::matrix_load_desktop_theme,
             commands::settings::matrix_get_media_cache_info,
+            commands::settings::matrix_is_desktop,
+            #[cfg(desktop)]
+            commands::settings::matrix_get_background_mode,
+            #[cfg(desktop)]
+            commands::settings::matrix_set_background_mode,
             commands::settings::matrix_set_media_cache_limit,
             commands::settings::matrix_clear_media_cache,
             commands::settings::matrix_get_profile,

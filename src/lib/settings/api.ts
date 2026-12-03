@@ -59,6 +59,19 @@ export async function matrixSetMediaCacheLimit(
 export async function matrixClearMediaCache(): Promise<MatrixClearMediaCacheResponse> {
 	return invokeMatrixCommand<MatrixClearMediaCacheResponse>("matrix_clear_media_cache");
 }
+
+export async function matrixGetBackgroundMode(): Promise<boolean> {
+	return invokeMatrixCommand<boolean>("matrix_get_background_mode");
+}
+
+export async function matrixIsDesktop(): Promise<boolean> {
+	return invokeMatrixCommand<boolean>("matrix_is_desktop");
+}
+
+export async function matrixSetBackgroundMode(enabled: boolean): Promise<boolean> {
+	return invokeMatrixCommand<boolean>("matrix_set_background_mode", { enabled });
+}
+
 export async function matrixGetProfile(): Promise<MatrixProfileResponse> {
 	const profile = await invokeMatrixCommand<MatrixProfileResponse>("matrix_get_profile");
 	return { ...profile, avatarUrl: normalizeImageUrl(profile.avatarUrl) };

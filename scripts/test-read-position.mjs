@@ -1,5 +1,18 @@
 import assert from "node:assert/strict";
+import * as readPosition from "../src/lib/chats/read-position.ts";
 import { advanceReadWatermark, countVisibleUnreadMessages, firstUnreadIndex } from "../src/lib/chats/read-position.ts";
+
+const consumeUnreadForReceipt = readPosition.consumeUnreadForReceipt;
+assert.equal(typeof consumeUnreadForReceipt, "function", "latest-read receipts capture newly received unread messages before consuming them");
+const newlyUnread = new Set(["$new-1", "$new-2"]);
+assert.equal(consumeUnreadForReceipt(3, newlyUnread, true), 5,
+  "the receipt baseline includes both the initial unread count and messages received since opening the room");
+assert.equal(newlyUnread.size, 0, "reaching the latest message consumes the session's newly unread messages");
+const stillUnread = new Set(["$new-3"]);
+assert.equal(consumeUnreadForReceipt(3, stillUnread, false), 4,
+  "reading only part of the timeline keeps later unread messages in the receipt baseline");
+assert.equal(stillUnread.size, 1, "partial reads do not consume newly unread messages");
+
 const messages = [
   { eventId: "$read", sender: "@a:s" },
   { eventId: "$own", sender: "@me:s" },
@@ -47,4 +60,4 @@ const withMembership = [
 ];
 assert.equal(firstUnreadIndex(withMembership, "$marker", 1, "@me:s"), 2, "joined notices do not become the unread boundary");
 assert.equal(firstUnreadIndex(withMembership, null, 1, "@me:s"), 4, "left notices do not consume the unread message count");
-console.log("Read-position tests passed (15 cases).");
+console.log("Read-position tests passed (19 assertions).");

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Emoji picker positioning regression</title>
+    <link rel="stylesheet" href="./app.css" />
+    <style>
+      body { min-height: 100vh; margin: 0; padding: 120px 0 0 80px; background: #20242a; }
+      .thread-main-panel { width: 320px; height: 180px; overflow: hidden; background: #343a43; }
+      .emoji-picker-popover { position: fixed; z-index: 60; left: 40px; top: 80px; width: 120px; height: 100px; background: #ee9; }
+      #result { position: fixed; inset: 8px auto auto 8px; z-index: 100; color: white; font: 14px monospace; }
+    </style>
+  </head>
+  <body>
+    <output id="result">Running…</output>
+    <div class="thread-main-panel">
+      <div class="emoji-picker-popover" id="picker">Picker</div>
+    </div>
+    <script>
+      const picker = document.querySelector("#picker");
+      const rect = picker.getBoundingClientRect();
+      const positionedAtViewportCoordinates = Math.abs(rect.left - 40) < 1 && Math.abs(rect.top - 80) < 1;
+      const escapesPanelClip = document.elementFromPoint(50, 90) === picker;
+      const passed = positionedAtViewportCoordinates && escapesPanelClip;
+      document.querySelector("#result").textContent = passed
+        ? "PASS: picker uses viewport coordinates and escapes the composer clip"
+        : `FAIL: picker at (${Math.round(rect.left)}, ${Math.round(rect.top)}); viewport target is (40, 80)`;
+      document.documentElement.dataset.testResult = passed ? "pass" : "fail";
+    </script>
+  </body>
+</html>

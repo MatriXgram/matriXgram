@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { openUserProfile } from "$lib/chats/user-profile";
   import { matrixCopyImageToClipboard } from "$lib/chats/api";
   import type { PickerCustomEmoji } from "$lib/emoji/picker";
@@ -22,6 +23,7 @@
     ReplyQuote,
   } from ".";
   import { EmojiPickerPopover } from "../composer-emoji";
+  import { getMessageContextMenuLayout, getMessageContextMenuRow } from "./context-menu-position";
   import ThreadParticipantAvatar from "./ThreadParticipantAvatar.svelte";
 
   interface Props {
@@ -89,6 +91,7 @@
   /// position is the single source of truth for "the menu is open": the
   /// outside click handler and the button toggle both go through it.
   let actionMenuPosition = $state<{ x: number; y: number; originX?: "left" | "right"; originY?: "top" | "bottom" } | null>(null);
+  let menuLayoutGeneration = 0;
 
   function showProfile(avatarUrl?: string | null) { openUserProfile({ roomId, userId: message.sender, displayName: message.senderDisplayName, avatarUrl }); }
 
@@ -134,6 +137,7 @@
   });
 
   function closeOptionsMenu() {
+    menuLayoutGeneration += 1;
     actionMenuPosition = null;
     reactionBarPosition = null;
     reactionPickerOpen = false;
@@ -142,45 +146,58 @@
 
   /// A right click opens the quick reaction bar and the action list below it,
   /// the way Telegram does.
-  function openReactionBar(event: MouseEvent) {
+  async function openReactionBar(event: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
 
     reactionPickerOpen = false;
     reactionPickerAnchor = null;
-    // Keep the action list anchored to the pointer and the reaction bar close
-    // above it. Flip the list if there is not enough room above the pointer.
-    const barWidth = 250;
-    const barHeight = 44;
+    const row = getMessageContextMenuRow(event.target as Element | null, event.currentTarget as HTMLElement);
+    const pointer = { x: event.clientX, y: event.clientY };
     const menuWidth = 176;
-    const canDelete = isOwn && !message.isDeleted && message.sendState !== "sending" && Boolean(message.eventId);
-    const menuHeight = 8 + ((message.imageUrl ? 4 : 3) + (canDelete ? 1 : 0)) * 27;
-    // Anchor the pointer to the menu's bottom-left edge and expand upward.
-    const menuX = event.clientX + menuWidth + 8 <= window.innerWidth
-      ? event.clientX + 2
-      : Math.max(8, event.clientX - menuWidth - 2);
-    const opensAbove = event.clientY >= menuHeight + 8;
-    const menuY = opensAbove
-      ? event.clientY - menuHeight - 2
-      : event.clientY + 2;
-    const barX = Math.max(8, Math.min(menuX + (menuWidth - barWidth) / 2, window.innerWidth - barWidth - 8));
+    const menuX = Math.max(8, Math.min(pointer.x - 12, window.innerWidth - menuWidth - 8));
+    const menuY = Math.max(8, pointer.y - 15);
+    const generation = ++menuLayoutGeneration;
 
+    // Set an immediate position; after Svelte mounts both overlays, replace
+    // the estimate with a layout based on their actual dimensions.
+    actionMenuPosition = { x: menuX, y: menuY, originX: "left", originY: "top" };
     reactionBarPosition = {
-      x: barX,
-      y: Math.max(8, menuY - barHeight - 4),
+      x: Math.max(8, Math.min(menuX - 37, window.innerWidth - 258)),
+      y: Math.max(8, menuY - 48),
     };
 
-    actionMenuPosition = {
-      x: menuX,
-      y: menuY,
-      originX: menuX >= event.clientX ? "left" : "right",
-      originY: opensAbove ? "bottom" : "top",
-    };
+    await tick();
+    if (generation !== menuLayoutGeneration) return;
+
+    const menuElement = row.querySelector<HTMLElement>("[data-action-menu]");
+    const replyElement = menuElement?.querySelector<HTMLElement>('[role="menuitem"]');
+    const reactionBarElement = row.querySelector<HTMLElement>("[data-reaction-bar]");
+    if (!menuElement || !replyElement || !reactionBarElement) return;
+
+    const layout = getMessageContextMenuLayout({
+      pointer,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      actionMenu: {
+        width: menuElement.offsetWidth,
+        height: menuElement.offsetHeight,
+        replyRowHeight: replyElement.offsetHeight,
+      },
+      reactionBar: {
+        width: reactionBarElement.offsetWidth,
+        height: reactionBarElement.offsetHeight,
+      },
+    });
+    if (generation !== menuLayoutGeneration) return;
+
+    actionMenuPosition = { ...layout.actionMenu, originX: "left", originY: "top" };
+    reactionBarPosition = layout.reactionBar;
   }
 
   /// The "..." button opens the same action list, anchored under the button.
   function toggleActionMenu(event: MouseEvent) {
     event.stopPropagation();
+    menuLayoutGeneration += 1;
 
     const button = optionsButtonElement;
     const rect = button?.getBoundingClientRect();
@@ -200,6 +217,7 @@
   }
 
   function openFullReactionPicker() {
+    menuLayoutGeneration += 1;
     const position = reactionBarPosition ?? { x: 120, y: 120 };
     actionMenuPosition = null;
     reactionBarPosition = null;

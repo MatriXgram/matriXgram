@@ -5,6 +5,8 @@ use std::{fs, sync::Arc};
 
 use tauri::State;
 
+#[cfg(desktop)]
+use crate::background::BackgroundModeState;
 use auth::AuthState;
 use storage::AppDb;
 use types::event_sink::EventSink;
@@ -29,6 +31,26 @@ use types::{Paths, RoomUpdateTriggerState};
 const MIN_MEDIA_CACHE_LIMIT_BYTES: u64 = 1024 * 1024 * 1024;
 const MAX_MEDIA_CACHE_LIMIT_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 const MEDIA_CACHE_LIMIT_FILE: &str = "media-cache-limit-bytes";
+
+#[tauri::command]
+pub fn matrix_is_desktop() -> bool {
+    cfg!(desktop)
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+pub fn matrix_get_background_mode(background: State<'_, BackgroundModeState>) -> bool {
+    background.enabled()
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+pub fn matrix_set_background_mode(
+    enabled: bool,
+    background: State<'_, BackgroundModeState>,
+) -> Result<bool, String> {
+    background.set_enabled(enabled)
+}
 
 #[tauri::command]
 pub fn matrix_get_media_cache_info() -> MatrixMediaCacheInfoResponse {

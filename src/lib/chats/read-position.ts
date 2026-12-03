@@ -57,6 +57,17 @@ export function countVisibleUnreadMessages(
   ).length;
 }
 
+/** Preserve the full unread baseline sent with a receipt before consuming it locally. */
+export function consumeUnreadForReceipt(
+  unreadTotal: number,
+  newUnreadEventIds: Set<string>,
+  reachedLatest: boolean,
+): number {
+  const previousCount = unreadTotal + newUnreadEventIds.size;
+  if (reachedLatest) newUnreadEventIds.clear();
+  return previousCount;
+}
+
 export function firstUnreadIndex(messages: MatrixChatMessage[], marker: string | null, count: number, userId: string): number {
   if (count <= 0) return -1;
   const readIndex = marker ? messages.findIndex(m => m.eventId === marker) : -1;

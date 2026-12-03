@@ -12,7 +12,7 @@ import {
   matrixTrackAttentionEvent,
   matrixMarkAttentionRead,
 } from "$lib/chats/api";
-  import { advanceReadWatermark, countVisibleUnreadMessages, firstUnreadIndex, isUnreadMessage } from "$lib/chats/read-position";
+  import { advanceReadWatermark, consumeUnreadForReceipt, countVisibleUnreadMessages, firstUnreadIndex, isUnreadMessage } from "$lib/chats/read-position";
 import { formatDraft } from "$lib/components/messaging/composer/draftFormatting";
 import type { ComposerMention } from "$lib/components/messaging/composer";
   import { onMount, tick } from "svelte";
@@ -2138,18 +2138,17 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
       }
     }
     trackNewUnread(messages);
+    const previousCount = consumeUnreadForReceipt(unreadTotal, newUnread, reachedLatest);
     localReadWatermarkId = nextWatermarkId;
     highestReadTimestamp = Math.max(highestReadTimestamp, message.timestamp);
     if (reachedLatest) unreadRemaining = 0;
     if (unreadRemaining === 0) unreadBoundaryId = null;
     const remaining = unreadRemaining;
-    const previousCount = unreadTotal + newUnread.size;
     if (reachedLatest) {
       // Move the baseline too; otherwise clearing the consumed set would make
       // already-read events after the old receipt look unread again.
       readMarkerId = localReadWatermarkId;
       unreadTotal = 0;
-      newUnread.clear();
       consumedUnread.clear();
       initialLatestTimestamp = Math.max(initialLatestTimestamp, message.timestamp);
       unreadRemaining = 0;
