@@ -182,7 +182,8 @@ pub fn run() {
             #[cfg(desktop)]
             {
                 if let WindowEvent::CloseRequested { api, .. } = event {
-                    if let Some(background) = window.try_state::<background::BackgroundModeState>() {
+                    if let Some(background) = window.try_state::<background::BackgroundModeState>()
+                    {
                         if background.enabled() {
                             api.prevent_close();
                             let _ = window.hide();
