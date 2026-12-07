@@ -303,6 +303,15 @@ pub async fn context(
         next_to: response.next_batch_token,
     })
 }
+
+fn next_forward_token(from: Option<&str>, end: Option<String>, empty: bool) -> Option<String> {
+    if empty || end.as_deref() == from {
+        None
+    } else {
+        end
+    }
+}
+
 pub async fn newer(
     client: &Client,
     request: &MatrixGetChatMessagesRequest,
@@ -322,15 +331,40 @@ pub async fn newer(
     )
     .await;
     messages.reverse();
-    let next_to = if empty || response.end == request.from {
-        None
-    } else {
-        response.end
-    };
+    let next_to = next_forward_token(request.from.as_deref(), response.end, empty);
     Ok(MatrixReadContextResponse {
         room_id: request.room_id.clone(),
         messages,
         next_from: None,
         next_to,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_forward_token;
+
+    #[test]
+    fn keeps_a_changed_forward_end_token() {
+        assert_eq!(
+            next_forward_token(Some("start"), Some(String::from("next")), false),
+            Some(String::from("next")),
+        );
+    }
+
+    #[test]
+    fn stops_when_the_forward_page_is_empty() {
+        assert_eq!(
+            next_forward_token(Some("start"), Some(String::from("next")), true),
+            None,
+        );
+    }
+
+    #[test]
+    fn stops_when_the_forward_end_token_does_not_advance() {
+        assert_eq!(
+            next_forward_token(Some("same"), Some(String::from("same")), false),
+            None,
+        );
+    }
 }

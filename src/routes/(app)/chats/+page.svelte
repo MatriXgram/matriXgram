@@ -12,6 +12,11 @@ import {
   matrixTrackAttentionEvent,
   matrixMarkAttentionRead,
 } from "$lib/chats/api";
+  import {
+    MAX_NEWER_FILL_PAGES,
+    shouldContinueViewportFill,
+    shouldLoadNewer,
+  } from "$lib/chats/forward-pagination.js";
   import { advanceReadWatermark, consumeUnreadForReceipt, countVisibleUnreadMessages, firstUnreadIndex, isUnreadMessage } from "$lib/chats/read-position";
 import { formatDraft } from "$lib/components/messaging/composer/draftFormatting";
 import type { ComposerMention } from "$lib/components/messaging/composer";
@@ -416,6 +421,18 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
     return Math.max(0, element.scrollHeight - element.clientHeight - element.scrollTop);
   }
 
+  function shouldLoadNewerFromViewport(element: HTMLElement | null = timelineElement): boolean {
+    if (!element) return false;
+    return shouldLoadNewer({
+      hasMoreNewer: Boolean(nextTo),
+      loadingNewer,
+      initialPositionPending,
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+      distanceToBottom: distanceToBottom(element),
+    });
+  }
+
   function beginProgrammaticScroll() {
     programmaticScrollUntil = performance.now() + PROGRAMMATIC_SCROLL_SETTLE_MS;
   }
@@ -444,7 +461,7 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
     }
 
     if (scrollingUp) prefetchOlderMessages();
-    if (nextTo && distanceToBottom(timelineElement) < timelineElement.clientHeight * 1.5) void loadNewer();
+    if (shouldLoadNewerFromViewport(timelineElement)) void loadNewer();
     scheduleReadVisible();
   }
 
@@ -464,6 +481,7 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
     // A short page may not scroll at all. Upward wheel intent still fetches history.
     const onWheel = (event: WheelEvent) => {
       if (event.deltaY < 0) prefetchOlderMessages();
+      else if (event.deltaY > 0 && shouldLoadNewerFromViewport(element)) void loadNewer({ fillViewport: true });
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "PageUp" || event.key === "ArrowUp" || event.key === "Home") {
@@ -490,7 +508,7 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
   // currently is; without it, only a timeline already parked at the bottom
   // stays there, so history stays put while it is being read.
   function queuePinTimelineToBottom(roomId: string, options: { force?: boolean } = {}) {
-    if (!options.force && (!readPositionReady || initialPositionPending || (readingContext && nextTo))) return;
+    if (!options.force && (loadingNewer || !readPositionReady || initialPositionPending || (readingContext && nextTo))) return;
     if (!options.force && !isScrolledToBottom) {
       return;
     }
@@ -2058,7 +2076,7 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
       isScrolledToBottom = !nextTo && distanceToBottom(timelineElement) <= NEAR_BOTTOM_PX;
       initialPositionPending = false;
       scheduleReadVisible();
-      if (nextTo && distanceToBottom(timelineElement) < timelineElement.clientHeight * 1.5) void loadNewer();
+      if (shouldLoadNewerFromViewport(timelineElement)) void loadNewer({ fillViewport: true });
     } finally { if ($shellSelectedRoomId === roomId) positioningInitial = false; }
   }
 
@@ -2229,17 +2247,32 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
     if (eventId) markAttentionRead(eventId);
   }
 
-  async function loadNewer() {
-    const roomId = $shellSelectedRoomId, from = nextTo;
-    if (!roomId || !from || loadingNewer || initialPositionPending) return;
+  async function loadNewer({ fillViewport = false }: { fillViewport?: boolean } = {}) {
+    const roomId = $shellSelectedRoomId;
+    if (!roomId || !nextTo || loadingNewer || initialPositionPending) return;
     loadingNewer = true;
     try {
-      const response = await matrixGetNewerMessages(roomId, from);
-      if ($shellSelectedRoomId !== roomId || nextTo !== from) return;
-      applySelectedRoomMessagesNow({ roomId, nextFrom: null, messages: response.messages });
-      nextTo = response.nextTo ?? null;
-      if (!nextTo) { readingContext = false; flushPendingRoomMessages(); }
-      await tick();
+      const pageLimit = fillViewport ? MAX_NEWER_FILL_PAGES : 1;
+      for (let page = 0; page < pageLimit; page += 1) {
+        const from = nextTo;
+        if (!from) break;
+
+        const response = await matrixGetNewerMessages(roomId, from);
+        if ($shellSelectedRoomId !== roomId || nextTo !== from) return;
+        applySelectedRoomMessagesNow({ roomId, nextFrom: null, messages: response.messages });
+        nextTo = response.nextTo ?? null;
+        if (!nextTo) { readingContext = false; flushPendingRoomMessages(); }
+        await tick();
+
+        if (!shouldContinueViewportFill({
+          fillViewport,
+          pagesLoaded: page + 1,
+          hasMoreNewer: Boolean(nextTo),
+          scrollHeight: timelineElement?.scrollHeight ?? 0,
+          clientHeight: timelineElement?.clientHeight ?? 0,
+        })) break;
+      }
+      if (timelineElement) isScrolledToBottom = distanceToBottom(timelineElement) <= NEAR_BOTTOM_PX;
       scheduleReadVisible();
     } catch (error) { errorMessage = error instanceof Error ? error.message : "Failed to load newer messages"; }
     finally { if ($shellSelectedRoomId === roomId) loadingNewer = false; }
@@ -2282,6 +2315,9 @@ import { replyFallback, stripMxReplyBlock } from "$lib/components/messaging/shar
       isScrolledToBottom = false;
       await tick();
       await loadOlderForReplyJump(roomId, eventId);
+      if (shouldLoadNewerFromViewport(timelineElement)) {
+        await loadNewer({ fillViewport: true });
+      }
       if (!nextTo) flushPendingRoomMessages();
       return $shellSelectedRoomId === roomId && Boolean(timelineElement?.querySelector(
         `[data-message-event-id="${eventId.replaceAll('"', '\\"')}"]`,
