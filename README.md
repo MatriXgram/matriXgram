@@ -1,23 +1,20 @@
 # MatriXgram
 
+<p align="center">
 <img width="590" height="128" alt="MatriXgram" src="https://github.com/user-attachments/assets/319e05b6-7e59-4b30-911d-1f87ec128475" />
+</p>
 
-[Tiếng Việt](README.vi.md)
+<p align="center">
+  <a href="README.vi.md">Tiếng Việt</a>
+</p>
 
-A desktop client for [Matrix](https://matrix.org/) with a Telegram-inspired interface, built with Tauri 2, Rust, and SvelteKit.
+MatriXgram is a desktop client for [Matrix](https://matrix.org/) with a Telegram-inspired interface. Built with Tauri 2, Rust, and SvelteKit, it connects to the homeserver you choose and supports password or OAuth/SSO sign-in.
 
-## Features
+Chat one-to-one or in rooms and spaces, and find public rooms in the directory. Reply to messages, react, mention people, edit what you sent, and use formatted text. Share images, videos, and files, preview media, and zoom in on images.
 
-- Sign in with a password or OAuth/SSO and connect to your chosen homeserver.
-- Chat in direct conversations, rooms, and spaces; discover public rooms.
-- Send replies, reactions, mentions, edits, formatted text, images, videos, and files. Preview media and zoom in on images.
-- Follow unread markers, load message history, view pinned messages, and jump to a message.
-- Explore room and member details, user profiles, and membership notices.
-- Verify devices, customize themes and notifications, manage local cache, and choose whether the app stays in the system tray when its window closes.
+Keep up with unread markers and message history, check pinned messages, or jump straight to a particular message. MatriXgram also includes room and member details, user profiles, membership notices, device verification, theme and notification settings, local cache controls, and an option to keep running in the system tray when you close the window.
 
-## Current limitations
-
-Thread relations are parsed, but thread views and replies are not available yet. Stickers, voice messages, and calls are not implemented.
+Threads are available in rooms: open a thread to read the conversation or send a reply. Direct chats do not support threads yet. Stickers, voice messages, and calls are not implemented.
 
 ## Getting started
 

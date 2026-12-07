@@ -1,21 +1,16 @@
 # MatriXgram
 
-[English](README.md)
+<p align="center">
+  <a href="README.md">English</a>
+</p>
 
-MatriXgram là ứng dụng desktop dành cho [Matrix](https://matrix.org/), có giao diện lấy cảm hứng từ Telegram, được xây dựng bằng Tauri 2, Rust và SvelteKit.
+MatriXgram là ứng dụng desktop cho [Matrix](https://matrix.org/), có giao diện lấy cảm hứng từ Telegram. Ứng dụng được xây dựng bằng Tauri 2, Rust và SvelteKit, hỗ trợ đăng nhập bằng mật khẩu hoặc OAuth/SSO với homeserver bạn chọn.
 
-## Tính năng
+Bạn có thể nhắn tin trực tiếp, trò chuyện trong phòng hoặc space, và tìm phòng công khai trong danh mục. Ứng dụng hỗ trợ trả lời, reaction, mention, chỉnh sửa tin nhắn và văn bản có định dạng. Bạn cũng có thể gửi hình ảnh, video, tệp, xem trước media và phóng to hình ảnh.
 
-- Đăng nhập bằng mật khẩu hoặc OAuth/SSO và kết nối tới homeserver bạn chọn.
-- Nhắn tin trực tiếp, tham gia phòng và space; khám phá danh mục phòng công khai.
-- Gửi trả lời, reaction, mention, chỉnh sửa tin nhắn, văn bản có định dạng, hình ảnh, video và tệp. Xem trước media và phóng to hình ảnh.
-- Theo dõi dấu chưa đọc, tải lịch sử tin nhắn, xem tin nhắn đã ghim và nhảy tới một tin nhắn.
-- Xem thông tin phòng và thành viên, hồ sơ người dùng và thông báo thành viên.
-- Xác minh thiết bị, tùy chỉnh giao diện và thông báo, quản lý bộ nhớ đệm cục bộ, và chọn tiếp tục chạy trong khay hệ thống khi đóng cửa sổ.
+Bạn có thể theo dõi dấu chưa đọc và lịch sử tin nhắn, xem tin đã ghim hoặc nhảy thẳng tới một tin nhắn. MatriXgram cũng có thông tin phòng và thành viên, hồ sơ người dùng, thông báo thành viên, xác minh thiết bị, tùy chỉnh giao diện và thông báo, quản lý bộ nhớ đệm cục bộ, cùng tùy chọn tiếp tục chạy trong khay hệ thống khi đóng cửa sổ.
 
-## Giới hạn hiện tại
-
-Ứng dụng có phân tích quan hệ giữa các thread, nhưng chưa có giao diện xem thread hoặc trả lời trong thread. Sticker, tin nhắn thoại và cuộc gọi chưa được triển khai.
+Trong các phòng, bạn có thể mở thread để đọc trao đổi và gửi trả lời. Chat trực tiếp hiện chưa hỗ trợ thread. Sticker, tin nhắn thoại và cuộc gọi chưa được triển khai.
 
 ## Bắt đầu
 
